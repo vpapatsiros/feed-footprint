@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feed footprint model</title>
+<style>
+:root{color-scheme:light;--bg:#f3f6fb;--card:#fff;--soft:#eef3f8;--ink:#13273c;--text:#34495e;--mute:#5f7387;--line:#dfe6ee;--teal:#08786f;--act:#08796e;--tint:#e2f5f0;--warm:#b5452b;--warmt:#fbece7;--blue:#2b6cb0}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c1625;--card:#162337;--soft:#1e3046;--ink:#f1f6fc;--text:#d3e0ee;--mute:#a9bfd2;--line:#30455d;--teal:#5ee4c5;--tint:#143e43;--warm:#ff9a76;--warmt:#3a2420;--blue:#7ab6ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c1625;--card:#162337;--soft:#1e3046;--ink:#f1f6fc;--text:#d3e0ee;--mute:#a9bfd2;--line:#30455d;--teal:#5ee4c5;--tint:#143e43;--warm:#ff9a76;--warmt:#3a2420;--blue:#7ab6ff}}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+h1,h2,h3,p{margin:0}button,select,input{font:inherit;color:inherit}a{color:var(--teal)}
+:focus-visible{outline:3px solid #148cbe;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+.rail{position:sticky;top:0;height:100vh;padding:26px 16px;background:linear-gradient(115deg,#173748,#0d1f35 45%,#071628);color:#cfe0ee;display:flex;flex-direction:column;gap:6px}
+.brand{display:flex;gap:12px;align-items:center;color:#fff;font-size:21px;font-weight:700;line-height:1.15;padding-left:10px;margin-bottom:22px}.brand small{display:block;font-size:12px;font-weight:500;color:#b8ccdd;margin-top:3px}.brand svg{width:40px;height:40px;flex:none}
+.rail a{display:block;padding:11px 12px;border-radius:10px;color:#cfe0ee;text-decoration:none;font-weight:500;border:1px solid transparent}.rail a:hover{background:#ffffff12}.rail a.on{background:#17605a66;border-color:#3f9d8d66;color:#62ecd0;box-shadow:inset 3px 0 #55e6c6}
+.rail .foot{margin-top:auto;font-size:12px;color:#9db4c8;padding:0 10px}
+main{padding:28px 30px 60px;max-width:1440px;width:100%}
+.head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:22px}
+h1{font-size:30px;letter-spacing:-.6px;line-height:1.15;font-weight:650}.sub{color:var(--mute);margin-top:6px;max-width:75ch}
+.round{width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);cursor:pointer;display:grid;place-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 24px;box-shadow:0 2px 5px #163c4c0a}
+section{margin-top:20px}h2{font-size:18px;font-weight:620;letter-spacing:-.2px}.note{font-size:13px;color:var(--mute);margin-top:10px;max-width:95ch}
+@media(max-width:980px){#app{display:block}.rail{position:sticky;height:auto;z-index:5;flex-direction:row;align-items:center;flex-wrap:wrap;padding:10px 14px}.brand{margin:0 10px 0 0;font-size:17px}.brand svg{width:32px;height:32px}.rail a{padding:8px 10px;font-size:14px}.rail .foot{display:none}main{padding:18px 14px 50px}}
+</style>
+<div id="app">
+<aside class="rail"><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#52e3c6"/><path d="M9 29h22M12 29V17l8-6 8 6v12" fill="none" stroke="#07302f" stroke-width="2.6" stroke-linejoin="round"/><path d="M16 23h8M20 19v8" stroke="#07302f" stroke-width="2.6" stroke-linecap="round"/></svg><div>Feed Footprint<small>Mycotoxin and additive model</small></div></div>
+<a href="#model" class="on">Model</a><a href="#range">Uncertainty</a><a href="#breakeven">Break-even</a><a href="#method">Method and sources</a>
+<p class="foot">Companion to the chapter “Mycotoxins, feed additives and the carbon footprint of livestock production”.</p></aside>
+<main>
+<div class="head"><div><h1>How much does an anti-mycotoxin agent change the carbon footprint?</h1><p class="sub">Choose a scenario or enter your own values. The model compares the footprint per unit of product on contaminated feed with and without an agent, counting the agent's own production burden.</p></div><button class="round" id="theme" aria-label="Switch light or dark">◐</button></div>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px}
+.flow svg{width:100%;height:auto;display:block}.flow text{font-size:13px;fill:var(--text)}.flow .t{font-weight:650;fill:var(--ink);font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:16px;border-top:1px solid var(--line);padding-top:14px}.kpis>div{padding:0 14px;border-left:1px solid var(--line);font-size:13px;color:var(--mute)}.kpis>div:first-child{padding-left:0;border:0}.kpis b{display:block;font-size:24px;color:var(--ink);letter-spacing:-.4px;font-weight:650;margin-top:2px}.kpis .hl b{color:var(--teal)}.kpis .bad b{color:var(--warm)}
+.ctl{display:flex;flex-direction:column;gap:15px}.ctl label{font-weight:560;font-size:14px;display:flex;justify-content:space-between;gap:8px}.ctl label span{font-weight:650;color:var(--teal)}
+.ctl small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+select{height:44px;width:100%;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);font-size:16px}
+input[type=range]{width:100%;accent-color:var(--act);height:30px}
+input[type=number]{width:100%;height:40px;border:1px solid var(--line);border-radius:9px;padding:0 9px;background:var(--card);font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{background:var(--act);color:#fff;border:0;border-radius:11px;padding:12px 16px;font-weight:600;cursor:pointer;min-height:44px}
+.src{font-size:12.5px;color:var(--mute);background:var(--soft);border-radius:10px;padding:10px 12px}
+@media(max-width:1180px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 0}.kpis>div:nth-child(3){border:0;padding-left:0}}
+</style>
+<section id="model" style="margin-top:0"><div class="top">
+<div class="card flow"><h2 id="flowT">Feed flow per unit of product</h2>
+<svg id="flow" viewBox="0 0 760 380" role="img" aria-label="Feed flow from feed mill through the animals to the product, with and without the agent"></svg>
+<div class="kpis"><div><span>Feed per unit, contaminated</span><b id="kFc"></b></div><div><span>Feed per unit, with agent</span><b id="kFa"></b></div><div id="kAgD"><span>Agent's own burden</span><b id="kAg"></b></div><div class="hl" id="kNetD"><span>Net change in footprint</span><b id="kNet"></b></div></div>
+<p class="note" id="abs"></p></div>
+<div class="card ctl">
+<div><label for="pre">Scenario</label><select id="pre"></select><p class="src" id="preSrc" style="margin-top:8px"></p></div>
+<div><label for="L">Extra feed per unit on contaminated feed <span id="vL"></span></label><input id="L" type="range" min="0" max="40" step="0.1"></div>
+<div><label for="r">Share of that loss recovered by the agent <span id="vr"></span></label><input id="r" type="range" min="0" max="100" step="1"></div>
+<div class="two"><div><label for="mc">Mortality, contaminated (%)</label><input id="mc" type="number" min="0" max="50" step="0.1"></div><div><label for="m0">Mortality, clean (%)</label><input id="m0" type="number" min="0" max="50" step="0.1"></div></div>
+<div><label for="S">Feed share of the footprint <span id="vS"></span></label><input id="S" type="range" min="20" max="95" step="1"></div>
+<div class="two"><div><label for="I">Agent inclusion (kg/t)</label><input id="I" type="number" min="0" max="20" step="0.1"></div><div><label for="B">Agent burden per kg vs feed</label><input id="B" type="number" min="0" max="100" step="1"></div></div>
+<small>Agent burden: how many times more CO₂-eq one kg of the agent carries than one kg of feed. No published value exists for most agents, so this is an assumption to vary.</small>
+<div class="two"><div><label for="base">Baseline footprint (kg CO₂-eq per unit)</label><input id="base" type="number" min="0" step="0.01"></div><div><label for="out">Units sold per year</label><input id="out" type="number" min="0" step="100"></div></div>
+</div></div></section>
+
+<style>
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px}
+svg.ch{width:100%;display:block}svg.ch text{fill:var(--mute);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 0 4px}.stats>div{border-left:1px solid var(--line);padding:0 14px;font-size:13px;color:var(--mute)}.stats>div:first-child{border:0;padding-left:0}.stats b{display:block;font-size:20px;color:var(--ink);font-weight:640}
+.rng{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:14px}.rng label{font-size:13px;font-weight:560}.rng .two{gap:6px;margin-top:4px}
+.trow{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center;margin-top:10px;font-size:13px}.tbar{position:relative;height:22px;background:var(--soft);border-radius:6px}.tbar i{position:absolute;top:0;bottom:0;background:var(--blue);border-radius:6px;opacity:.85}.tbar b{position:absolute;top:-1px;bottom:-1px;width:2px;background:var(--ink)}
+@media(max-width:1000px){.grid2{grid-template-columns:minmax(0,1fr)}.rng{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 0}.stats>div:nth-child(3){border:0;padding-left:0}.trow{grid-template-columns:110px 1fr}}
+</style>
+<section id="range"><div class="grid2">
+<div class="card"><h2>Uncertainty: 20,000 Monte Carlo draws</h2>
+<div class="stats"><div>Median<b id="sMed"></b></div><div>5th–95th percentile<b id="sCI"></b></div><div>Draws with a net increase<b id="sNeg"></b></div><div>Recovery drawn<b id="sR"></b></div></div>
+<svg class="ch" id="hist" height="250" role="img" aria-label="Histogram of the net change in footprint"></svg>
+<div class="rng">
+<div><label>Extra feed, low–high (%)</label><div class="two"><input id="Llo" type="number" step="0.1"><input id="Lhi" type="number" step="0.1"></div></div>
+<div><label>Recovery, low–high (%)</label><div class="two"><input id="rlo" type="number" step="1"><input id="rhi" type="number" step="1"></div></div>
+<div><label>Feed share, low–high (%)</label><div class="two"><input id="Slo" type="number" step="1"><input id="Shi" type="number" step="1"></div></div>
+<div><label>Agent burden, low–high</label><div class="two"><input id="Blo" type="number" step="1"><input id="Bhi" type="number" step="1"></div></div>
+</div>
+<p class="note">Extra feed, feed share and burden are drawn uniformly between low and high; recovery is drawn from a triangle with its peak at the slider value. Mortality and inclusion are held at the values above.</p></div>
+<div class="card"><h2>What drives the result</h2><p class="note" style="margin-top:4px">Net change when each input moves from its low to its high value, the others held at the slider values. The black line is the central result.</p><div id="tor"></div></div>
+</div></section>
+
+<section id="breakeven"><div class="grid2">
+<div class="card"><h2>Break-even recovery</h2><p class="note" style="margin-top:4px" id="beTxt"></p><svg class="ch" id="beR" height="240" role="img" aria-label="Net change against the share of loss recovered"></svg></div>
+<div class="card"><h2>Inclusion rate and the agent's burden</h2><p class="note" style="margin-top:4px" id="beI"></p><svg class="ch" id="beInc" height="240" role="img" aria-label="Net change against inclusion rate"></svg></div>
+</div></section>
+
+<style>.txt{color:var(--text);max-width:90ch}.txt h3{font-size:16px;color:var(--ink);margin:18px 0 6px}.txt p,.txt li{margin-top:6px}.txt code{background:var(--soft);padding:1px 5px;border-radius:5px;font-size:13.5px}</style>
+<section id="method"><div class="card txt"><h2>Method and sources</h2>
+<h3>Model</h3>
+<p>Feed per unit of product sold on contaminated feed is <code>Fc = (1 + L) × M(mc)</code>, and with the agent <code>Fa = (1 + L(1 − r)) × M(ma)</code>, where L is the extra feed per unit caused by mycotoxins, r the share of that loss the agent recovers and <code>ma = m0 + (mc − m0)(1 − r)</code>. The mortality factor <code>M(m) = (1 − m + 0.5m) / (1 − m)</code> charges each dead animal with half the feed of a survivor and no output.</p>
+<p>With S the feed share of the footprint on contaminated feed and non-feed emissions per unit unchanged, the footprint with the agent relative to without is <code>S × (Fa / Fc) × (1 + I × B / 1000) + (1 − S)</code>, where I is the inclusion rate in kg per tonne of feed and B the agent's burden per kg relative to feed. The net change is that ratio minus one.</p>
+<p>The structure follows the net-change equation used for broilers by Prentza et al. (2026), with mortality added. The default values here are not those of that analysis and do not reproduce its results.</p>
+<h3>Scenario sources</h3>
+<ul>
+<li>Broilers: feed conversion 1.68 to 1.86 on mixed mycotoxins within EU guidance values, feed 85% of the carbon footprint, baseline 4.0 kg CO₂-eq per kg live weight (Kolawole et al., 2025, <a href="https://doi.org/10.1016/j.eiar.2025.107989">doi.org/10.1016/j.eiar.2025.107989</a>). Recovery range 11–100% from Prentza et al. (2026, <a href="https://doi.org/10.3390/ani16233747">doi.org/10.3390/ani16233747</a>).</li>
+<li>Weaned piglets: feed per kg gain 2.104 (control) and 1.925 (agent) kg, mortality 8.0% and 4.0%, Farm 1 (Papatsiros et al., 2024, <a href="https://doi.org/10.3390/toxins16040168">doi.org/10.3390/toxins16040168</a>). The treated group is taken as the reference, so recovery is set to 100%. The mortality difference was not significant on these counts.</li>
+<li>Sows: weaned piglets per litter 10.93 (control) and 13.28 (agent), Farm 1, assuming equal sow feed intake, which was not measured (Papatsiros et al., 2023, <a href="https://doi.org/10.3390/toxins15090580">doi.org/10.3390/toxins15090580</a>).</li>
+<li>Pig baseline footprint 2.3 kg CO₂-eq per kg live weight for conventional European systems (Dourmad et al., 2014, <a href="https://doi.org/10.1017/S1751731114002134">doi.org/10.1017/S1751731114002134</a>).</li>
+</ul>
+<h3>Limits</h3>
+<p>This is an illustrative model, not a validated life cycle assessment. It runs only on the values entered and is not connected to farm data. Days to market, manure emissions and land-use change are not modelled. Units sold per year and the agent's burden are example inputs.</p>
+<p class="note">Papatsiros, V.G., Papakonstantinou, G.I. Mycotoxins, feed additives and the carbon footprint of livestock production: linking animal health, feed efficiency and sustainability. Book chapter, Brill, in press.</p>
+</div></section>
+</main></div>
+
+<script>
+{
+const P={
+ broiler:{name:"Broilers, mixed mycotoxins within EU guidance",L:10.7,r:75,mc:0,m0:0,S:85,I:2,B:10,base:4.0,out:250000,unit:"kg live weight",rng:{L:[5,10.7],r:[11,100],S:[80,90],B:[2,30]},src:"Kolawole et al. (2025): FCR 1.68 → 1.86, feed 85% of the footprint, baseline 4.0 kg CO₂-eq/kg. Recovery 11–100% (Prentza et al., 2026). Mortality not modelled. Output and agent burden are example values."},
+ weaner:{name:"Weaned piglets, author field trial (Farm 1)",L:9.3,r:100,mc:8,m0:4,S:70,I:2.5,B:10,base:2.3,out:100000,unit:"kg gain",rng:{L:[5.2,9.3],r:[50,100],S:[50,90],B:[2,30]},src:"Papatsiros et al. (2024): feed per kg gain 2.104 vs 1.925, mortality 8.0% vs 4.0% (not significant on these counts). Treated group taken as reference. Baseline 2.3 kg CO₂-eq/kg (Dourmad et al., 2014). Output and burden are example values."},
+ sow:{name:"Sows, feed per weaned piglet (Farm 1)",L:21.5,r:100,mc:0,m0:0,S:70,I:2,B:10,base:0,out:0,unit:"weaned piglet",rng:{L:[17.7,34.5],r:[50,100],S:[50,90],B:[2,30]},src:"Papatsiros et al. (2023): 10.93 vs 13.28 weaned per litter, equal sow feed intake assumed (not measured). No published baseline per weaned piglet: enter your own."},
+ custom:{name:"Custom values",L:5,r:50,mc:3,m0:3,S:70,I:2,B:10,base:0,out:0,unit:"unit",rng:{L:[2,8],r:[10,90],S:[50,90],B:[2,30]},src:"Enter the values of your own farm or study."}
+};
+const $=i=>document.getElementById(i),num=i=>parseFloat($(i).value)||0;
+let unit="unit";
+$("pre").innerHTML=Object.entries(P).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join("");
+const M=m=>(1-m+0.5*m)/(1-m);
+function net(o){const r=o.r,Fc=(1+o.L)*M(o.mc),ma=o.m0+(o.mc-o.m0)*(1-r),Fa=(1+o.L*(1-r))*M(ma),burd=o.I*o.B/1000,rel=o.S*(Fa/Fc)*(1+burd)+(1-o.S);return{Fc,Fa,burd,net:rel-1,ma}}
+function cur(){return{L:num("L")/100,r:num("r")/100,mc:num("mc")/100,m0:num("m0")/100,S:num("S")/100,I:num("I"),B:num("B")}}
+const pct=(x,d=1)=>(x>0?"+":x<0?"−":"")+Math.abs(x*100).toFixed(d)+"%";
+function load(k){const p=P[k];unit=p.unit;for(const f of["L","r","mc","m0","S","I","B","base","out"])$(f).value=p[f];
+ const R=p.rng;$("Llo").value=R.L[0];$("Lhi").value=R.L[1];$("rlo").value=R.r[0];$("rhi").value=R.r[1];$("Slo").value=R.S[0];$("Shi").value=R.S[1];$("Blo").value=R.B[0];$("Bhi").value=R.B[1];
+ $("preSrc").textContent=p.src;$("flowT").textContent="Feed flow per "+unit+" sold";upd()}
+function flow(o,res){const s=$("flow"),sc=v=>4+v*26;
+ const lane=(y,lab,F,col,ag)=>{const waste=Math.max(0,F-1),wP=sc(1),wF=sc(F),wW=sc(waste);
+  return `<text class="t" x="14" y="${y-44}">${lab}</text>`+
+  `<rect x="14" y="${y-30}" width="128" height="60" rx="12" fill="var(--card)" stroke="var(--line)" stroke-width="1.2"/><text class="t" x="78" y="${y-4}" text-anchor="middle" style="font-size:13px">Feed mill</text><text x="78" y="${y+14}" text-anchor="middle">${F.toFixed(3)} kg feed</text>`+
+  `<path d="M142 ${y} H300" stroke="${col}" stroke-width="${wF}" stroke-linecap="butt" opacity=".85"/>`+
+  `<rect x="300" y="${y-34}" width="150" height="68" rx="12" fill="var(--card)" stroke="var(--line)" stroke-width="1.2"/><text class="t" x="375" y="${y-6}" text-anchor="middle" style="font-size:13px">Animals</text><text x="375" y="${y+13}" text-anchor="middle">growth · survival</text>`+
+  `<path d="M450 ${y} H596" stroke="${col}" stroke-width="${wP}" opacity=".85"/><text x="523" y="${y-wP/2-7}" text-anchor="middle">into product</text>`+
+  `<rect x="596" y="${y-30}" width="150" height="60" rx="12" fill="var(--card)" stroke="var(--teal)" stroke-width="2"/><text class="t" x="671" y="${y-4}" text-anchor="middle" style="font-size:13px">1 ${unit}</text><text x="671" y="${y+14}" text-anchor="middle">product sold</text>`+
+  (waste>0?`<path d="M375 ${y+34} V${y+70}" stroke="var(--warm)" stroke-width="${Math.max(2,wW)}" stroke-dasharray="5 4" opacity=".8"/><text x="${375+Math.max(2,wW)/2+8}" y="${y+62}">${(waste*100).toFixed(1)}% extra feed: losses and deaths</text>`:"")+
+  (ag?`<rect x="14" y="${y+48}" width="128" height="40" rx="10" fill="var(--soft)" stroke="var(--line)" stroke-dasharray="5 4"/><text x="78" y="${y+65}" text-anchor="middle" style="font-size:12px">Agent manufacture</text><text x="78" y="${y+81}" text-anchor="middle" style="font-size:12px">+${(res.burd*100).toFixed(2)}% of feed burden</text><path d="M78 ${y+48} V${y+30}" stroke="var(--mute)" stroke-dasharray="3 3"/>`:"")};
+ s.innerHTML=lane(70,"Contaminated feed, no agent",res.Fc,"var(--warm)",false)+lane(250,"Contaminated feed with the agent",res.Fa,"var(--teal)",true)+`<text x="14" y="372" style="font-size:12px">Line widths are proportional to feed used per ${unit} sold (clean feed = 1).</text>`}
+function upd(){const o=cur(),res=net(o);$("vL").textContent=(o.L*100).toFixed(1)+"%";$("vr").textContent=Math.round(o.r*100)+"%";$("vS").textContent=Math.round(o.S*100)+"%";
+ $("kFc").textContent=res.Fc.toFixed(3);$("kFa").textContent=res.Fa.toFixed(3);$("kAg").textContent=pct(o.S*(res.Fa/res.Fc)*res.burd,2);$("kNet").textContent=pct(res.net);$("kNetD").className=res.net<=0?"hl":"bad";
+ const b=num("base"),q=num("out");$("abs").textContent=b>0?`At ${b} kg CO₂-eq per ${unit}, this is ${(-res.net*b).toFixed(3)} kg CO₂-eq less per ${unit}`+(q>0?`, about ${(-res.net*b*q/1000).toFixed(1)} t CO₂-eq a year for ${q.toLocaleString("en")} units (example output).`:"."):"Enter a baseline footprint to see the change in kg CO₂-eq.";
+ flow(o,res);mc();tor(o);be(o)}
+function rand(){return Math.random()}
+function tri(a,c,b){const u=rand(),f=(c-a)/(b-a);return u<f?a+Math.sqrt(u*(b-a)*(c-a)):b-Math.sqrt((1-u)*(b-a)*(b-c))}
+function mc(){const o=cur(),N=20000,v=new Float64Array(N),Ll=num("Llo")/100,Lh=num("Lhi")/100,rl=num("rlo")/100,rh=num("rhi")/100,Sl=num("Slo")/100,Sh=num("Shi")/100,Bl=num("Blo"),Bh=num("Bhi");
+ const rc=Math.min(Math.max(o.r,rl),rh);let neg=0;
+ for(let i=0;i<N;i++){const p={...o,L:Ll+(Lh-Ll)*rand(),r:rh>rl?tri(rl,rc,rh):rl,S:Sl+(Sh-Sl)*rand(),B:Bl+(Bh-Bl)*rand()};v[i]=net(p).net;if(v[i]>0)neg++}
+ v.sort();const q=f=>v[Math.floor(f*(N-1))];$("sMed").textContent=pct(q(.5));$("sCI").textContent=pct(q(.05))+" to "+pct(q(.95));$("sNeg").textContent=(neg/N*100).toFixed(1)+"%";$("sR").textContent=Math.round(rl*100)+"–"+Math.round(rh*100)+"%";
+ const s=$("hist"),W=s.clientWidth||600,H=250,l=36,bt=200,lo=v[0],hi=v[N-1],nb=40,w=(hi-lo)/nb||1e-6,cnt=new Array(nb).fill(0);for(const x of v)cnt[Math.min(nb-1,Math.floor((x-lo)/w))]++;const mx=Math.max(...cnt),X=x=>l+(x-lo)/(hi-lo||1e-6)*(W-l-12);
+ let g=cnt.map((c,i)=>{const x0=X(lo+i*w),x1=X(lo+(i+1)*w),h=c/mx*170,mid=lo+(i+.5)*w;return`<rect x="${x0+.5}" y="${bt-h}" width="${Math.max(1,x1-x0-1)}" height="${h}" fill="${mid>0?'var(--warm)':'var(--teal)'}" opacity=".85"/>`}).join("");
+ if(lo<0&&hi>0)g+=`<line x1="${X(0)}" x2="${X(0)}" y1="20" y2="${bt}" stroke="var(--ink)" stroke-dasharray="4 3"/><text x="${X(0)+4}" y="30">no change</text>`;
+ const tk=5;for(let i=0;i<=tk;i++){const x=lo+(hi-lo)*i/tk;g+=`<text x="${X(x)}" y="${bt+18}" text-anchor="${i===0?"start":i===tk?"end":"middle"}">${pct(x)}</text>`}
+ g+=`<line x1="${l}" x2="${W-12}" y1="${bt}" y2="${bt}" stroke="var(--line)"/><text x="${l}" y="${H-4}">Net change in footprint per ${unit} (negative = reduction)</text>`;s.innerHTML=g}
+function tor(o){const base=net(o).net,items=[["Extra feed","L",num("Llo")/100,num("Lhi")/100],["Recovery","r",num("rlo")/100,num("rhi")/100],["Feed share","S",num("Slo")/100,num("Shi")/100],["Agent burden","B",num("Blo"),num("Bhi")],["Inclusion (kg/t)","I",Math.max(0,o.I/2),o.I*2]];
+ const rows=items.map(([n,k,a,b])=>{const x=net({...o,[k]:a}).net,y=net({...o,[k]:b}).net;return{n,lo:Math.min(x,y),hi:Math.max(x,y)}}).sort((a,b)=>(b.hi-b.lo)-(a.hi-a.lo));
+ const mn=Math.min(base,...rows.map(r=>r.lo)),mxx=Math.max(base,...rows.map(r=>r.hi)),sp=(mxx-mn)||1e-6,P=x=>(x-mn)/sp*100;
+ $("tor").innerHTML=rows.map(r=>`<div class="trow"><span>${r.n}</span><div class="tbar"><i style="left:${P(r.lo)}%;width:${Math.max(.6,P(r.hi)-P(r.lo))}%"></i><b style="left:${P(base)}%"></b></div></div><div class="trow" style="margin-top:2px"><span></span><small style="color:var(--mute)">${pct(r.lo)} to ${pct(r.hi)}</small></div>`).join("")}
+function line(svgId,xs,ys,xlab,fx,mark){const s=$(svgId),W=s.clientWidth||500,H=240,l=46,b=200,mn=Math.min(0,...ys),mx=Math.max(0,...ys),sp=(mx-mn)||1e-6,X=i=>l+(xs[i]-xs[0])/(xs[xs.length-1]-xs[0])*(W-l-14),Y=v=>20+(mx-v)/sp*(b-20);
+ let d=xs.map((_,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(ys[i]).toFixed(1)).join(" ");
+ let g=`<line x1="${l}" x2="${W-14}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-dasharray="4 3"/><path d="${d}" fill="none" stroke="var(--teal)" stroke-width="2.5"/>`;
+ for(let k=0;k<=4;k++){const v=mn+sp*k/4;g+=`<text x="${l-6}" y="${Y(v)+4}" text-anchor="end">${pct(v,1)}</text>`}
+ for(let k=0;k<=4;k++){const i=Math.round((xs.length-1)*k/4);g+=`<text x="${X(i)}" y="${b+18}" text-anchor="${k===0?"start":k===4?"end":"middle"}">${fx(xs[i])}</text>`}
+ if(mark!=null){const i=xs.findIndex(x=>x>=mark);if(i>=0)g+=`<circle cx="${X(i)}" cy="${Y(ys[i])}" r="5" fill="var(--warm)"/>`}
+ g+=`<text x="${l}" y="${H-4}">${xlab}</text>`;s.innerHTML=g}
+function be(o){const xs=[...Array(101).keys()].map(i=>i/100),ys=xs.map(r=>net({...o,r}).net);let r0=null;for(let i=0;i<xs.length;i++)if(ys[i]<=0){r0=xs[i];break}
+ $("beTxt").textContent=r0==null?"With these inputs the agent never pays back its own burden, even at full recovery.":`The agent lowers the footprint once it recovers at least ${Math.round(r0*100)}% of the mycotoxin loss. Below that its own production burden outweighs the feed it saves.`;
+ line("beR",xs,ys,"Share of the loss recovered by the agent",x=>Math.round(x*100)+"%",r0);
+ const is=[...Array(101).keys()].map(i=>i*0.2),yi=is.map(I=>net({...o,I}).net);let i0=null;for(let i=0;i<is.length;i++)if(yi[i]>0){i0=is[i];break}
+ $("beI").textContent=i0==null?"Within 0–20 kg/t the agent keeps a net benefit at the current recovery and burden.":`At the current recovery and burden, the benefit is lost above about ${i0.toFixed(1)} kg of agent per tonne of feed.`;
+ line("beInc",is,yi,"Inclusion rate (kg per tonne of feed)",x=>x.toFixed(0),o.I)}
+$("pre").addEventListener("change",e=>load(e.target.value));
+for(const i of["L","r","S","mc","m0","I","B","base","out","Llo","Lhi","rlo","rhi","Slo","Shi","Blo","Bhi"])$(i).addEventListener("input",upd);
+$("theme").addEventListener("click",()=>{const r=document.documentElement,d=r.dataset.theme==="dark"||(!r.dataset.theme&&matchMedia("(prefers-color-scheme:dark)").matches);r.dataset.theme=d?"light":"dark"});
+const links=[...document.querySelectorAll(".rail a")],secs=links.map(a=>$(a.getAttribute("href").slice(1)));
+const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){links.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id))}},{rootMargin:"-40% 0px -55% 0px"});secs.forEach(s=>io.observe(s));
+const ro=new ResizeObserver(()=>upd());ro.observe($("hist"));
+load("broiler");
+}
+</script>
+</body></html>
